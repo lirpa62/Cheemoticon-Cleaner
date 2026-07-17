@@ -615,13 +615,13 @@ function installChatEmojiFilter(root) {
         }
 
         if (namespace === "local" && changes.emoticonOrder) {
-          // 재정렬 가드 해제
-          const container = document.querySelector(CHEEMO_SEL.flickingCamera);
-          if (container) container.removeAttribute("data-reordered");
-          // DOM 안정화 후 강제 재정렬
+          // 저장된 순서가 바뀌면 캐시를 갱신하고 즉시 재정렬한다.
+          this._desiredIdOrder = Array.isArray(changes.emoticonOrder.newValue)
+            ? changes.emoticonOrder.newValue
+            : [];
           requestAnimationFrame(() => {
             try {
-              this.reorderEmoticonCategories();
+              this.applyCategoryOrder();
             } catch {}
           });
         }
@@ -676,76 +676,113 @@ function installChatEmojiFilter(root) {
     }
 
     /**
+     * 현재 보고 있는 채널의 ID를 URL에서 추출한다.
+     * 치지직 채널 페이지 형태:
+     *   - https://chzzk.naver.com/live/<channelId>
+     *   - https://chzzk.naver.com/<channelId>            (채널 홈)
+     *   - .../live/<channelId>/chat  (팝업 채팅) 등 뒤에 경로가 더 붙을 수 있음
+     * channelId 는 32자리 hex 문자열이다(= 구독 이모티콘 emojiPackId 와 동일).
+     * @returns {string|null} 채널 ID, 없으면 null
+     */
+    getCurrentChannelId() {
+      const m = location.pathname.match(/(?:^|\/)([0-9a-f]{32})(?:\/|$)/);
+      return m ? m[1] : null;
+    }
+
+    /**
      * 저장된 순서에 따라 이모티콘 카테고리 순서를 재정렬하는 함수
      */
     async reorderEmoticonCategories() {
-      // 1. 이모티콘들을 담고 있는 부모 컨테이너를 찾음
-      const container = document.querySelector(CHEEMO_SEL.flickingCamera);
-      if (!container) {
-        return;
-      }
-
-      // 이미 순서 변경이 완료되었다는 깃발(data-reordered)이 있으면,
-      // 함수를 즉시 종료하여 무한 루프를 방지
-      if (container.dataset.reordered === "true") {
-        return;
-      }
-
-      // 순서를 변경할 대상 아이템(id를 가진 버튼)들이 실제로 DOM에 존재하는지 확인
-      const itemsToReorder = container.querySelectorAll(
-        CHEEMO_SEL.flickingItem
-          .split(",")
-          .map((s) => s.trim() + " button[id]")
-          .join(", "),
-      );
-      if (itemsToReorder.length === 0) {
-        // 아직 이모티콘 팩 아이템들이 렌더링되지 않았으므로,
-        // '완료' 깃발을 세우지 않고 함수를 종료하여 다음 실행 기회를 기다림
-        return;
-      }
-
-      // 2. 저장된 이모티콘 순서 데이터를 가져옴
+      // 저장된 순서를 인스턴스에 캐시해두고(비동기 storage 재조회 최소화),
+      // 실제 DOM 정렬은 동기 함수 applyCategoryOrder 에서 처리한다. 이렇게 하면
+      // 치지직 React 가 camera 를 다시 그려 순서를 되돌릴 때(리렌더), observer
+      // 콜백에서 storage await 없이 즉시 재정렬을 다시 얹을 수 있다.
       const data = await chrome.storage.local.get("emoticonOrder");
-      const desiredIdOrder = data.emoticonOrder;
+      this._desiredIdOrder = Array.isArray(data.emoticonOrder)
+        ? data.emoticonOrder
+        : [];
+      this.applyCategoryOrder();
+    }
 
-      // 저장된 순서가 없으면 함수를 종료
-      if (!desiredIdOrder || !Array.isArray(desiredIdOrder)) {
-        return;
-      }
+    /**
+     * 캐시된 순서(this._desiredIdOrder)와 현재 채널 고정을 실제 DOM 에 적용한다.
+     * 동기 함수라 MutationObserver 콜백에서 곧바로 호출해 React 리렌더로 인한
+     * 원복을 즉시 되돌릴 수 있다.
+     */
+    applyCategoryOrder() {
+      const container = document.querySelector(CHEEMO_SEL.flickingCamera);
+      if (!container) return;
 
-      // 3. 현재 페이지에 있는 모든 이모티콘 아이템들을 효율적으로 찾기 위해 Map으로 만듦
-      // Key: 버튼 ID, Value: 상위 div 요소 (emoticon_flicking_item__YElNj)
+      // 이 camera 요소에 대한 리렌더 감시를 (아직 없으면) 건다.
+      this.observeCameraForReorder(container);
+
+      const currentChannelId = this.getCurrentChannelId();
+      const desiredIdOrder = Array.isArray(this._desiredIdOrder)
+        ? this._desiredIdOrder
+        : [];
+
+      // 현재 팩 버튼 목록을 Map 으로. 아직 안 그려졌으면 대기.
       const itemMap = new Map();
-      container
-        .querySelectorAll(CHEEMO_SEL.flickingItem)
-        .forEach((itemDiv) => {
-          const button = itemDiv.querySelector("button[id]");
-          if (button) {
-            itemMap.set(button.id, itemDiv);
-          }
+      container.querySelectorAll(CHEEMO_SEL.flickingItem).forEach((itemDiv) => {
+        const button = itemDiv.querySelector("button[id]");
+        if (button) itemMap.set(button.id, itemDiv);
+      });
+      if (itemMap.size === 0) return;
+
+      // 목표 순서(id 배열)를 계산한다: [현재채널 팩] + [저장 순서] + [나머지].
+      const targetOrder = [];
+      const pinnedButtonId = currentChannelId
+        ? `emoji_pack_id_${currentChannelId}`
+        : null;
+      if (pinnedButtonId && itemMap.has(pinnedButtonId)) {
+        targetOrder.push(pinnedButtonId);
+      }
+      desiredIdOrder.forEach((id) => {
+        if (itemMap.has(id) && !targetOrder.includes(id)) targetOrder.push(id);
+      });
+      itemMap.forEach((_div, id) => {
+        if (!targetOrder.includes(id)) targetOrder.push(id);
+      });
+
+      // 이미 목표 순서와 동일하면 DOM 을 건드리지 않는다(무한 루프/불필요 리렌더 방지).
+      const currentIds = Array.from(itemMap.keys());
+      const same =
+        currentIds.length === targetOrder.length &&
+        currentIds.every((id, i) => id === targetOrder[i]);
+      if (same) return;
+
+      // 목표 순서대로 각 아이템을 맨 뒤로 append(= 순서 재배치). id 없는 '최근 사용'
+      // 칸은 건드리지 않으므로 자연히 맨 앞에 남는다.
+      targetOrder.forEach((id) => {
+        const itemDiv = itemMap.get(id);
+        if (itemDiv) container.appendChild(itemDiv);
+      });
+    }
+
+    /**
+     * flicking-camera 내부가 바뀌면(치지직 React 리렌더로 순서 원복 등) 즉시
+     * applyCategoryOrder 를 다시 호출해 우리 순서를 재적용하는 감시자를 건다.
+     * camera 요소마다 한 번만 설치한다.
+     * @param {HTMLElement} camera
+     */
+    observeCameraForReorder(camera) {
+      if (camera.__cheemoReorderObserved) return;
+      camera.__cheemoReorderObserved = true;
+
+      let scheduled = false;
+      const mo = new MutationObserver(() => {
+        // 우리가 방금 appendChild 로 만든 변화까지 다시 트리거되면 무한 루프가
+        // 되므로, rAF 로 한 번만 묶고 applyCategoryOrder 내부의 'same' 체크로
+        // 이미 정렬돼 있으면 DOM 을 안 건드려 자연히 멈춘다.
+        if (scheduled) return;
+        scheduled = true;
+        requestAnimationFrame(() => {
+          scheduled = false;
+          this.applyCategoryOrder();
         });
-
-      // 4. 저장된 ID 순서(desiredIdOrder)에 따라 이모티콘 아이템을 컨테이너에 다시 append
-      // [Step 1] 저장된 순서에 있는 이모티콘들을 먼저 맨 뒤로 이동(배치)시킴
-      desiredIdOrder.forEach((buttonId) => {
-        if (itemMap.has(buttonId)) {
-          const itemToMove = itemMap.get(buttonId);
-          container.appendChild(itemToMove);
-
-          // 이동시킨 아이템은 Map에서 제거 (나중에 새 이모티콘만 남기기 위해)
-          itemMap.delete(buttonId);
-        }
       });
-
-      // [Step 2] Map에 남아있는 아이템(새로 추가된 구독 이모티콘 등)을 그 뒤에 순서대로 붙임
-      // 이 과정을 통해 새 이모티콘들이 정렬된 이모티콘 '뒤'로 이동하게 됨 (팝업과 동일한 순서)
-      itemMap.forEach((itemDiv) => {
-        container.appendChild(itemDiv);
-      });
-
-      // 모든 작업이 끝난 후, 컨테이너에 깃발을 세워 다음 호출 시에는
-      // 작업이 실행되지 않도록 함
-      container.dataset.reordered = "true";
+      mo.observe(camera, { childList: true });
+      this.observers.set("cameraReorder", mo);
     }
 
     /**

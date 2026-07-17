@@ -1,3 +1,24 @@
+/* ── 치모티콘 자체 색상 변수(테마 대응 fallback) ──────────────────────────
+   치지직이 색상 변수명을 간소화했다(--Surface-Neutral-Base →
+   --sem-color-surface-neutral-base 등). 아래 CSS는 var(--sem-color-*, <fallback>)
+   형태로 신규 변수를 우선 참조하되, fallback 을 라이트 색 하드코딩 대신 아래
+   자체 변수로 둔다 → 치지직 변수가 또 바뀌거나 없어져도 다크모드에서 글자가
+   묻히지 않고, 라이트/다크를 자동으로 따라간다.
+   (치지직은 다크모드에서 최상위 요소에 .theme_dark 클래스를 붙인다.) */
+:root {
+  --cheemo-surface-neutral-base: #e1e1e5;
+  --cheemo-content-neutral-cool-stronger: #202224;
+  --cheemo-surface-interaction-lighten-hovered: #0000000d;
+  --cheemo-content-empty-msg-rgb: 20, 21, 23;
+}
+
+.theme_dark {
+  --cheemo-surface-neutral-base: #2e3033;
+  --cheemo-content-neutral-cool-stronger: #dfe2ea;
+  --cheemo-surface-interaction-lighten-hovered: #ffffff0d;
+  --cheemo-content-empty-msg-rgb: 223, 226, 234;
+}
+
 /* 이모티콘 아이템의 위치 기준 설정 */
 #recent_emoticon ul > li {
   position: relative !important;
@@ -81,7 +102,10 @@
 }
 
 #recent-emoticon-empty-msg {
-  color: rgba(var(--color-bg-07-rgb), 0.5);
+  color: rgba(
+    var(--color-bg-07-rgb, var(--cheemo-content-empty-msg-rgb)),
+    0.5
+  );
   padding: 68px 0 69px;
   text-align: center;
   font-size: 14px;
@@ -116,8 +140,14 @@ body.resizing * {
 .cheemoticon-tooltip .tooltip-text {
   visibility: hidden; /* 평소에는 숨김 */
   width: 40px;
-  background-color: var(--Surface-Neutral-Base);
-  color: var(--Content-Neutral-Cool-Stronger);
+  background-color: var(
+    --sem-color-surface-neutral-base,
+    var(--cheemo-surface-neutral-base)
+  );
+  color: var(
+    --sem-color-content-neutral-cool-stronger,
+    var(--cheemo-content-neutral-cool-stronger)
+  );
   text-align: center;
   padding: 5px 0;
   border-radius: 6px;
@@ -164,7 +194,10 @@ body.resizing * {
 
 #lock-emoticon-deletion-btn:hover {
   opacity: 1;
-  background-color: var(--Surface-Neutral-Alpha-Weakest);
+  background-color: var(
+    --sem-color-surface-interaction-lighten-hovered,
+    var(--cheemo-surface-interaction-lighten-hovered)
+  );
 }
 
 #lock-emoticon-deletion-btn svg {

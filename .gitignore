@@ -226,6 +226,10 @@ PublishScripts/
 csx/
 *.build.csdef
 
+# Separate browser target repositories
+Cheemoticon-Cleaner-Firefox/
+cheemoticon-cleaner-firefox/
+
 # Microsoft Azure Emulator
 ecf/
 rcf/
@@ -416,3 +420,7 @@ FodyWeavers.xsd
 *.msix
 *.msm
 *.msp
+
+# 크롬 웹 스토어 제출용 빌드 스크립트 및 산출물
+build.sh
+dist/
