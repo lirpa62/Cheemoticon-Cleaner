@@ -17,8 +17,8 @@
 </div>
 
 <div align="center">
-<img width="400" alt="description" src="https://github.com/user-attachments/assets/001b76f8-f99b-4916-a537-d93dec665e47" />
-<img width="400"alt="desprition4" src="https://github.com/user-attachments/assets/c0900c3c-09c5-4192-8dbd-4cc7c971a327" />
+<img width="400" alt="이모티콘 창에서 편집을 눌러 이모티콘을 지우고 되돌리는 화면" src="./docs/screenshot-edit.png" />
+<img width="400" alt="이모티콘 창에서 크기·최대 개수·팩 순서를 바꾸는 화면과 확장 팝업" src="./docs/screenshot-settings.png" />
 </div>
 
 <br>
