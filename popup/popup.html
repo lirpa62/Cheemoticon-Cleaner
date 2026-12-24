@@ -2,152 +2,96 @@
 <html lang="ko">
   <head>
     <meta charset="UTF-8" />
+    <meta name="color-scheme" content="light dark" />
+    <title>치모티콘 정리</title>
     <link rel="stylesheet" href="popup.css" />
   </head>
   <body>
-    <div id="reload-modal-wrapper">
-      <p id="reload-modal-content-text"></p>
+    <header class="head">
+      <img class="logo" src="../icon_128.png" alt="" />
+      <div class="head-text">
+        <h1>치모티콘 정리</h1>
+        <span id="version"></span>
+      </div>
+      <label class="switch">
+        <input type="checkbox" id="enabled" role="switch" aria-label="치모티콘 정리 사용" />
+        <span class="track"></span>
+      </label>
+    </header>
+
+    <div class="note is-warn" id="reload-note" hidden>
+      <p>이 탭은 <b>새로고침</b>해야 적용됩니다.</p>
+      <button type="button" class="btn" id="reload-tab">새로고침</button>
     </div>
 
-    <div id="title-wrapper">
-      <img src="../images/icon_500.png" />
-      <h1>치모티콘 정리</h1>
+    <div class="note is-new" id="whats-new" hidden>
+      <p><b>크기·최대 개수·팩 순서</b>를 이제 이모티콘 창에서 바꿉니다. 쓰던 설정은 그대로 이어집니다.</p>
+      <button type="button" class="btn" id="whats-new-ok">확인</button>
     </div>
 
-    <div id="control-wrapper">
-      <div id="control-inner-wrapper">
-        <div id="max-wrapper">
-          <label
-            ><strong>최근 이모티콘 최대 개수</strong>(15~60개)<br />
-            <div>
-              <input id="max-count" type="number" min="15" max="60" step="5" />
-              <button id="max-count-confirm-btn">확인</button>
-            </div>
-          </label>
-        </div>
+    <main id="main">
+      <section class="card">
+        <h2>이모티콘 창에서 바꾸기</h2>
+        <p class="lead">
+          채팅의 이모티콘 창을 열고 <span class="chip"><svg class="ico" aria-hidden="true"><use href="#i-pencil" /></svg>편집</span>을 누릅니다.
+        </p>
+        <ul class="guide">
+          <li><svg class="ico" aria-hidden="true"><use href="#i-trash" /></svg>지우기</li>
+          <li><svg class="ico" aria-hidden="true"><use href="#i-sliders" /></svg>크기·최대 개수</li>
+          <li><svg class="ico" aria-hidden="true"><use href="#i-move" /></svg>팩 순서</li>
+          <li><svg class="ico" aria-hidden="true"><use href="#i-height" /></svg><span>창 높이 <small>위쪽 막대 끌기</small></span></li>
+        </ul>
+      </section>
 
-        <div id="size-wrapper">
-          <label
-            ><strong>이모티콘 크기</strong><br />(-12~24)<br />
-            <div>
-              <input
-                id="emoji-size-range"
-                type="range"
-                min="20"
-                max="56"
-                step="2"
-              />
-              <span id="emoji-size-value"></span>
-            </div>
-          </label>
-        </div>
-      </div>
+      <section class="card rows">
+        <label class="row">
+          <span class="row-text"><b>못 쓰는 이모티콘 자동 정리</b><small>구독이 끝났거나 바뀐 이모티콘을 창을 열 때 지웁니다</small></span>
+          <span class="switch"><input type="checkbox" id="auto-clean" role="switch" /><span class="track"></span></span>
+        </label>
+        <label class="row">
+          <span class="row-text"><b>단축키</b><small><kbd>E</kbd> 이모티콘 창 <kbd>Esc</kbd> 닫기 <kbd>J</kbd> 팝업 채팅 입력</small></span>
+          <span class="switch"><input type="checkbox" id="shortcuts" role="switch" /><span class="track"></span></span>
+        </label>
+      </section>
 
-      <div id="btn-and-toggle-wrapper">
-        <button id="reload-btn" title="">
-          <svg
-            id="reload-icon"
-            xmlns="http://www.w3.org/2000/svg"
-            height="24px"
-            viewBox="0 -960 960 960"
-            width="24px"
-            fill="#000000"
-          >
-            <path
-              d="M440-122q-121-15-200.5-105.5T160-440q0-66 26-126.5T260-672l57 57q-38 34-57.5 79T240-440q0 88 56 155.5T440-202v80Zm80 0v-80q87-16 143.5-83T720-440q0-100-70-170t-170-70h-3l44 44-56 56-140-140 140-140 56 56-44 44h3q134 0 227 93t93 227q0 121-79.5 211.5T520-122Z"
-            />
-          </svg>
-          <svg
-            id="update-icon"
-            style="display: none"
-            xmlns="http://www.w3.org/2000/svg"
-            height="24px"
-            viewBox="0 -960 960 960"
-            width="24px"
-            fill="#8B1A10"
-          >
-            <path
-              d="M240-120v-80l40-40H160q-33 0-56.5-23.5T80-320v-440q0-33 23.5-56.5T160-840h320v80H160v440h640v-120h80v120q0 33-23.5 56.5T800-240H680l40 40v80H240Zm360-240L400-560l56-56 104 103v-327h80v327l104-103 56 56-200 200Z"
-            />
-          </svg>
-        </button>
-
-        <div class="toggle-wrapper">
-          <label class="switch">
-            <input type="checkbox" id="pause-toggle" />
-            <span class="slider"></span>
-          </label>
+      <section class="card">
+        <div class="card-head">
+          <h2>차단한 이모티콘 <span id="block-count"></span> <small id="block-hint" hidden>누르면 풀립니다</small></h2>
+          <button type="button" class="text-btn is-danger" id="block-clear" hidden>전체 해제</button>
         </div>
-      </div>
+        <p class="lead" id="block-lead" hidden>채팅의 이모티콘을 Alt(⌥)+클릭하면 숨깁니다.</p>
+        <div class="blocks" id="blocks" hidden></div>
+      </section>
+    </main>
+
+    <section class="card notice">
+      <h2>업데이트 안내</h2>
+      <p><b>새 기능은 더 추가하지 않고,</b> 심각한 버그만 고칩니다.</p>
+      <p>
+        이모티콘 창 정리는 <a id="platter-link" href="https://github.com/lirpa62/Chzzk-Platter" target="_blank" rel="noreferrer">치즈 플래터</a>에도 있습니다.
+      </p>
+    </section>
+
+    <footer>
+      <a href="https://github.com/DevDanielNAM/Cheemoticon-Cleaner" target="_blank" rel="noreferrer">GitHub</a>
+      <a href="mailto:dev.lirpa@gmail.com">문의 dev.lirpa@gmail.com</a>
+    </footer>
+
+    <div class="toast" id="toast" role="status" hidden>
+      <span id="toast-text"></span>
+      <button type="button" class="text-btn" id="toast-undo">되돌리기</button>
     </div>
 
-    <div id="description-wrapper">
-      <div id="description-on" class="">
-        <span class="highlight">'치지직 이모티콘'</span>
-        을 정리해보세요!
-      </div>
-      <div id="description-off" class=""><p>치모티콘 잠시 쉬는 중...</p></div>
-
-      <div id="update-notice">
-        새로운 버전이 적용되려면 치지직 새로고침이 필요해요!
-      </div>
-    </div>
-
-    <div id="emoticon-list-wrapper">
-      <div id="blocklist-wrapper">
-        <div id="blocklist-title">
-          <h3>차단한 이모티콘</h3>
-          <h5>(Alt+클릭)</h5>
-          <button id="clear-all-blocked-emoticons-btn">
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              width="13px"
-              height="13px"
-              viewBox="0 -960 960 960"
-              fill="#FFFFFF"
-            >
-              <path
-                d="M280-120q-33 0-56.5-23.5T200-200v-520h-40v-80h200v-40h240v40h200v80h-40v520q0 33-23.5 56.5T680-120H280Zm400-600H280v520h400v-520ZM360-280h80v-360h-80v360Zm160 0h80v-360h-80v360ZM280-720v520-520Z"
-              ></path>
-            </svg>
-          </button>
-        </div>
-        <div id="blocklist"></div>
-      </div>
-
-      <div id="emoticon-order-list-wrapper">
-        <div id="emoticon-list-title">
-          <span>
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              height="20px"
-              viewBox="0 -960 960 960"
-              width="20px"
-              fill="#000000"
-            >
-              <path d="M400-280v-400l200 200-200 200Z" />
-            </svg>
-            <h3 style="margin: 0 0 4px">이모티콘 순서 편집</h3></span
-          >
-          <button id="refresh-btn">
-            <svg
-              id="refresh-icon"
-              xmlns="http://www.w3.org/2000/svg"
-              height="24px"
-              viewBox="0 -960 960 960"
-              width="24px"
-              fill="#000000"
-            >
-              <path
-                d="M480-160q-134 0-227-93t-93-227q0-134 93-227t227-93q69 0 132 28.5T720-690v-110h80v280H520v-80h168q-32-56-87.5-88T480-720q-100 0-170 70t-70 170q0 100 70 170t170 70q77 0 139-44t87-116h84q-28 106-114 173t-196 67Z"
-              />
-            </svg>
-          </button>
-        </div>
-        <div id="emoticon-list-container" class="hidden"></div>
-      </div>
-    </div>
-
+    <!-- lucide-static 1.94.0 -->
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+      <defs>
+        <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M13 21h8" /><path d="m15 5 4 4" /><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z" /></symbol>
+        <symbol id="i-trash" viewBox="0 0 24 24"><path d="M10 11v6" /><path d="M14 11v6" /><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" /><path d="M3 6h18" /><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /></symbol>
+        <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M10 5H3" /><path d="M12 19H3" /><path d="M14 3v4" /><path d="M16 17v4" /><path d="M21 12h-9" /><path d="M21 19h-5" /><path d="M21 5h-7" /><path d="M8 10v4" /><path d="M8 12H3" /></symbol>
+        <symbol id="i-move" viewBox="0 0 24 24"><path d="m18 8 4 4-4 4" /><path d="M2 12h20" /><path d="m6 8-4 4 4 4" /></symbol>
+        <symbol id="i-height" viewBox="0 0 24 24"><path d="M12 2v20" /><path d="m8 18 4 4 4-4" /><path d="m8 6 4-4 4 4" /></symbol>
+      </defs>
+    </svg>
     <script src="popup.js"></script>
   </body>
 </html>

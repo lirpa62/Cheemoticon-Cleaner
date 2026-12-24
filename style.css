@@ -1,216 +1,777 @@
-/* ── 치모티콘 자체 색상 변수(테마 대응 fallback) ──────────────────────────
-   치지직이 색상 변수명을 간소화했다(--Surface-Neutral-Base →
-   --sem-color-surface-neutral-base 등). 아래 CSS는 var(--sem-color-*, <fallback>)
-   형태로 신규 변수를 우선 참조하되, fallback 을 라이트 색 하드코딩 대신 아래
-   자체 변수로 둔다 → 치지직 변수가 또 바뀌거나 없어져도 다크모드에서 글자가
-   묻히지 않고, 라이트/다크를 자동으로 따라간다.
-   (치지직은 다크모드에서 최상위 요소에 .theme_dark 클래스를 붙인다.) */
+/* 치지직 색 변수(--sem-color-*·--color-*)가 없거나 이름이 바뀌었을 때 쓸 값. 치지직은 어두운 화면에서
+   최상위 요소에 .theme_dark 를 붙인다. */
 :root {
-  --cheemo-surface-neutral-base: #e1e1e5;
+  --cheemo-content-brand-base: #168f5c;
   --cheemo-content-neutral-cool-stronger: #202224;
-  --cheemo-surface-interaction-lighten-hovered: #0000000d;
-  --cheemo-content-empty-msg-rgb: 20, 21, 23;
+  --cheemo-surface-neutral-base: #e1e1e5;
 }
 
 .theme_dark {
-  --cheemo-surface-neutral-base: #2e3033;
+  --cheemo-content-brand-base: #00e693;
   --cheemo-content-neutral-cool-stronger: #dfe2ea;
-  --cheemo-surface-interaction-lighten-hovered: #ffffff0d;
-  --cheemo-content-empty-msg-rgb: 223, 226, 234;
+  --cheemo-surface-neutral-base: #2e3033;
 }
 
-/* 이모티콘 아이템의 위치 기준 설정 */
-#recent_emoticon ul > li {
-  position: relative !important;
+/* 채팅에서 차단한 이모티콘(chatBlock.js) */
+[data-cheemo-blocked] {
+  display: none !important;
 }
 
-/* '닫기' 버튼 기본 스타일 */
-.emoji-delete-btn {
-  display: none;
+/* 이모티콘 창 정리(emoticonWindow.js). 창에 data-cheemo-emo-tidy 가 붙었을 때만 적용한다. */
+
+/* 높이: 치지직이 인라인 height 를 넣으므로 !important 로 덮는다. max-height(채팅 높이 − 200)는 그대로 둔다. */
+[data-cheemo-emo-tidy][data-cheemo-emo-h] {
+  height: var(--cheemo-emo-h) !important;
+}
+
+[data-cheemo-emo-tidy] .cheemo-emo-grip {
   position: absolute;
-  top: -7px;
-  right: -3px;
-  width: 15px;
-  height: 15px;
-  line-height: 13px;
-  border-radius: 5px;
-  font-size: 12px;
-  text-align: center;
-  cursor: pointer;
-  z-index: 10;
-  transition: all 0.3s ease-in-out;
+  top: 0;
+  left: 50%;
+  width: 72px;
+  height: 14px;
+  transform: translateX(-50%);
+  cursor: ns-resize;
+  z-index: 2;
+  touch-action: none;
 }
 
-.emoji-delete-btn:hover {
-  background-color: rgba(248, 55, 55, 0.828);
-  color: white;
+[data-cheemo-emo-tidy] .cheemo-emo-grip::after {
+  content: "";
+  position: absolute;
+  top: 5px;
+  left: 18px;
+  right: 18px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--color-content-06, rgba(127, 127, 127, 0.45));
+  opacity: 0.55;
+  transition: opacity 0.15s, background-color 0.15s;
+}
+
+[data-cheemo-emo-tidy] .cheemo-emo-grip:hover::after,
+[data-cheemo-emo-tidy][data-cheemo-emo-dragging] .cheemo-emo-grip::after {
+  opacity: 1;
+  background: var(--color-content-chzzk-02, #00d564);
+}
+
+/* 최근 칸 머리줄: 제목(strong) 안에 개수·단추 줄을 넣고, 좁으면 단추 줄이 아래 줄로 내려간다. */
+[data-cheemo-emo-tidy] #recent_emoticon > strong {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 6px;
+  row-gap: 4px;
+  height: auto;
+  min-height: 26px;
+}
+
+[data-cheemo-emo-tidy] .cheemo-emo-count {
+  font-weight: 400;
+  font-size: 12px;
+  color: var(--cheemo-content-brand-base, #00d564);
+}
+
+[data-cheemo-emo-tidy] .cheemo-emo-tools {
+  position: relative;
+  z-index: 2;
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+[data-cheemo-emo-tidy] .cheemo-emo-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 22px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 6px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  color: var(--color-content-02, #dfe2ea);
+  background: var(--color-bg-04, rgba(127, 127, 127, 0.18));
+  cursor: pointer;
+}
+
+[data-cheemo-emo-tidy] .cheemo-emo-btn:hover {
+  filter: brightness(1.15);
+}
+
+[data-cheemo-emo-tidy] .cheemo-emo-btn.is-danger {
+  color: #ff5e5e;
+}
+
+/* 좁을 때 아이콘으로 바꾼 단추(.is-icon)는 글자를 숨긴 네모 단추가 된다. */
+[data-cheemo-emo-tidy] .cheemo-emo-ico {
+  display: none;
+  flex: none;
+  width: 14px;
+  height: 14px;
+}
+
+[data-cheemo-emo-tidy] .cheemo-emo-btn.is-icon .cheemo-emo-ico {
+  display: block;
+}
+
+[data-cheemo-emo-tidy] .cheemo-emo-btn.is-icon .cheemo-emo-label {
+  display: none;
+}
+
+/* 아이콘 단추는 정사각형(가로·세로 22px, 글자 단추와 같은 높이). */
+[data-cheemo-emo-tidy] .cheemo-emo-btn.is-icon {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+}
+
+/* 자동 정리 칩: 누르면 켜고 끈다. 켜짐은 브랜드 색, 꺼짐은 흐린 테두리. */
+[data-cheemo-emo-tidy] .cheemo-emo-btn.cheemo-emo-chip {
+  height: 20px;
+  border-radius: 10px;
+  font-size: 11px;
+  color: var(--color-content-05, #7d8494);
+  background: transparent;
+  box-shadow: inset 0 0 0 1px currentColor;
+}
+
+[data-cheemo-emo-tidy] .cheemo-emo-btn.cheemo-emo-chip.is-on {
+  color: var(--cheemo-content-brand-base, #00d564);
+  background: color-mix(in srgb, var(--cheemo-content-brand-base, #00d564) 14%, transparent);
+  box-shadow: none;
+}
+
+[data-cheemo-emo-tidy] .cheemo-emo-btn.cheemo-emo-chip.is-icon {
+  width: 22px;
+  height: 22px;
   border-radius: 50%;
 }
 
-.bg-dark {
-  background-color: rgba(255, 255, 255, 0.85);
-  color: black;
+/* 자동 정리 꺼짐이 아이콘이면 글자가 없어 켜짐과 구별이 약하다 → 흐리게, 점선 테. */
+[data-cheemo-emo-tidy] .cheemo-emo-btn.cheemo-emo-chip.is-icon:not(.is-on) {
+  opacity: 0.5;
+  box-shadow: none;
+  outline: 1px dashed currentColor;
+  outline-offset: -1px;
 }
 
-.bg-white {
-  background-color: rgba(0, 0, 0, 0.7);
-  color: white;
+[data-cheemo-emo-tidy] .cheemo-emo-btn.cheemo-emo-chip.is-icon:not(.is-on):hover {
+  opacity: 0.85;
 }
 
-/* 이모티콘 아이템에 마우스를 올렸을 때 '닫기' 버튼 보이기 */
-#recent_emoticon ul > li:hover .emoji-delete-btn {
-  display: flex !important;
-  align-items: center;
-  justify-content: center;
-}
-
-.emoticon-subtitle-wrapper {
-  display: flex;
-  justify-content: flex-start;
-  align-items: center;
-  margin-bottom: 8px;
-}
-
-/* 제목(strong) 요소가 불필요한 공간을 차지하지 않도록 설정 */
-.emoticon-subtitle-wrapper > strong {
-  margin-bottom: 0 !important;
-  margin-right: 15px;
-  width: 80%;
-}
-
-/* 휴지통 아이콘 버튼 기본 스타일 */
-#clear-all-emoticons-btn {
-  background: none;
-  background-color: #ff004f96;
-  border: none;
-  cursor: pointer;
-  font-size: 16px;
-  padding: 4px;
-  line-height: 1;
-  border-radius: 6px;
-  opacity: 0.6;
-}
-
-#clear-all-emoticons-btn:hover {
-  opacity: 1;
-}
-
-/* SVG 아이콘 <img> 태그의 스타일 */
-.trash-icon-svg {
-  width: 18px;
-  height: 18px;
-}
-
-#recent-emoticon-empty-msg {
-  color: rgba(
-    var(--color-bg-07-rgb, var(--cheemo-content-empty-msg-rgb)),
-    0.5
-  );
-  padding: 68px 0 69px;
-  text-align: center;
-  font-size: 14px;
-  letter-spacing: -0.3px;
-  line-height: 20px;
-}
-
-#aside-chatting [class*="popup_header"],
-[role="alertdialog"] [class*="_header_"] {
-  cursor: ns-resize;
-  user-select: none; /* 헤더의 텍스트가 드래그되지 않도록 설정 */
-}
-
-/* 리사이즈 동작 중에 body의 텍스트가 선택되지 않도록 클래스 추가 */
-body.resizing,
-body.resizing * {
-  user-select: none !important;
-}
-
-#aside-chatting [class*="popup_container"].smooth-transition,
-[role="alertdialog"][aria-modal="true"].smooth-transition {
-  transition: height 0.3s ease-in-out;
-}
-
-/* 툴팁을 감쌀 컨테이너 스타일 */
-#aside-chatting [class*="button_container"][aria-haspopup="true"],
-#aside-chatting [class*="_input_button_"][aria-haspopup="true"] {
-  position: relative !important;
-}
-
-/* 툴팁 텍스트 박스 스타일 */
-.cheemoticon-tooltip .tooltip-text {
-  visibility: hidden; /* 평소에는 숨김 */
-  width: 40px;
-  background-color: var(
-    --sem-color-surface-neutral-base,
-    var(--cheemo-surface-neutral-base)
-  );
-  color: var(
-    --sem-color-content-neutral-cool-stronger,
-    var(--cheemo-content-neutral-cool-stronger)
-  );
-  text-align: center;
-  padding: 5px 0;
+/* 툴팁(title 대신). 색은 치지직 말풍선과 같은 변수(테마를 따른다). 창 기준 absolute(JS 주석 참고). */
+[data-cheemo-emo-tidy] .cheemo-emo-tooltip {
+  position: absolute;
+  box-sizing: border-box;
+  z-index: 10000;
+  max-width: 240px;
+  padding: 6px 9px;
   border-radius: 6px;
   font-size: 12px;
-  font-weight: 400;
+  font-weight: 500;
+  line-height: 1.45;
+  white-space: normal;
+  word-break: keep-all;
+  pointer-events: none;
+  background-color: var(--sem-color-surface-neutral-base, var(--cheemo-surface-neutral-base));
+  color: var(--sem-color-content-neutral-cool-stronger, var(--cheemo-content-neutral-cool-stronger));
+  border: 1px solid rgba(0, 0, 0, 0.1);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+}
 
-  /* 위치 설정 */
+.theme_dark [data-cheemo-emo-tidy] .cheemo-emo-tooltip {
+  border-color: rgba(255, 255, 255, 0.08);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+}
+
+[data-cheemo-emo-tidy] .cheemo-emo-tooltip[hidden] {
+  display: none;
+}
+
+/* '완료': 밝은 화면은 흰 글자, 어두운 화면은 검은 글자. */
+[data-cheemo-emo-tidy] .cheemo-emo-btn.is-primary {
+  color: #fff;
+  background: var(--cheemo-content-brand-base, #00d564);
+}
+
+.theme_dark [data-cheemo-emo-tidy] .cheemo-emo-btn.is-primary {
+  color: #0e0f10;
+}
+
+/* 지운 것·최대 개수를 넘는 것은 숨긴다(치지직 화면 상태는 다음에 열 때 맞는다). */
+[data-cheemo-emo-tidy] #recent_emoticon li[data-cheemo-emo-hide] {
+  display: none !important;
+}
+
+[data-cheemo-emo-tidy] .cheemo-emo-empty {
+  padding: 28px 0 24px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--color-content-05, #7d8494);
+}
+
+/* 편집 모드: 칸마다 × 를 그리고 살짝 흔든다. 누르면 채팅에 넣지 않고 지운다. */
+[data-cheemo-emo-editing] #recent_emoticon li {
+  position: relative;
+  animation: cheemo-emo-wobble 0.28s ease-in-out infinite alternate;
+}
+
+[data-cheemo-emo-editing] #recent_emoticon li:nth-child(2n) {
+  animation-delay: 0.14s;
+}
+
+[data-cheemo-emo-editing] #recent_emoticon li::after {
+  content: "✕";
   position: absolute;
-  z-index: 9999; /* 다른 요소 위에 보이도록 z-index 설정 */
-  bottom: 125%; /* 버튼 위쪽에 위치 */
-  left: 50%;
-  margin-left: -20px; /* 너비의 절반만큼 왼쪽으로 이동 */
-
-  /* 부드럽게 나타나는 효과 */
-  opacity: 0;
-  transition: opacity 0.2s;
+  top: -4px;
+  right: -4px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  font-size: 9px;
+  line-height: 15px;
+  text-align: center;
+  color: #fff;
+  background: rgba(20, 21, 23, 0.9);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  pointer-events: none;
 }
 
-/* 컨테이너에 마우스를 올렸을 때 툴팁 텍스트를 보이게 함 */
-#aside-chatting
-  [class*="button_container"][aria-haspopup="true"]:hover
-  .tooltip-text,
-#aside-chatting
-  [class*="_input_button_"][aria-haspopup="true"]:hover
-  .tooltip-text {
-  visibility: visible;
-  opacity: 1;
+[data-cheemo-emo-editing] #recent_emoticon li:hover::after {
+  background: #e5484d;
+  border-color: #e5484d;
 }
 
-/* 이모티콘 삭제 잠금 버튼 스타일 */
-#lock-emoticon-deletion-btn {
-  background: none;
-  border: none;
-  cursor: pointer;
-  padding: 4px;
-  line-height: 1;
-  border-radius: 6px;
-  opacity: 0.6;
-  margin-right: 4px; /* 잠금 버튼과 휴지통 버튼 사이 간격 */
+@keyframes cheemo-emo-wobble {
+  from { transform: rotate(-2deg); }
+  to { transform: rotate(2deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-cheemo-emo-editing] #recent_emoticon li {
+    animation: none;
+  }
+}
+
+/* 알림 줄(자동 정리·전체 삭제 되돌리기) */
+[data-cheemo-emo-tidy] .cheemo-emo-toast {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 12px;
+  z-index: 3;
   display: flex;
   align-items: center;
+  gap: 8px;
+  padding: 9px 12px;
+  border-radius: 9px;
+  font-size: 12px;
+  line-height: 1.5;
+  /* 치지직 색 변수는 테마마다 글자·배경이 같은 쪽으로 겹칠 수 있어 직접 정한다. */
+  color: #1d1f22;
+  background: #fff;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
+}
+
+.theme_dark [data-cheemo-emo-tidy] .cheemo-emo-toast {
+  color: #f2f4f5;
+  background: #3a3d42;
+  border-color: transparent;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
+}
+
+[data-cheemo-emo-tidy] .cheemo-emo-toast > span {
+  flex: 1;
+  min-width: 0;
+}
+
+[data-cheemo-emo-tidy] .cheemo-emo-toast small {
+  display: block;
+  font-size: 11px;
+  color: rgba(0, 0, 0, 0.55);
+}
+
+.theme_dark [data-cheemo-emo-tidy] .cheemo-emo-toast small {
+  color: rgba(255, 255, 255, 0.62);
+}
+
+[data-cheemo-emo-tidy] .cheemo-emo-undo {
+  flex: none;
+  border: 0;
+  padding: 0;
+  background: none;
+  font: inherit;
+  font-weight: 700;
+  color: var(--cheemo-content-brand-base, #00d564);
+  cursor: pointer;
+}
+
+/* 크기·최대 개수 칸 열기 단추(늘 아이콘). 칸이 열려 있으면 브랜드 색 테두리. */
+[data-cheemo-emo-tidy] .cheemo-emo-btn.is-fixed-icon.is-on {
+  color: var(--cheemo-content-brand-base, #00d564);
+  box-shadow: inset 0 0 0 1px var(--cheemo-content-brand-base, #00d564);
+}
+
+/* 크기·최대 개수 칸: 제목(strong, flex wrap) 안에서 한 줄을 다 차지해 단추 줄 아래로 펼쳐진다. */
+[data-cheemo-emo-tidy] .cheemo-emo-panel {
+  flex: 1 0 100%;
+  /* 아주 좁은 채팅창에서도 칸이 제목 폭을 넘어 잘리지 않게 한다(내용 너비로 늘어나지 않게). */
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 4px 0 2px;
+  padding: 12px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 400;
+  color: #1d1f22;
+  background: #f5f6f8;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+}
+
+.theme_dark [data-cheemo-emo-tidy] .cheemo-emo-panel {
+  color: #f2f4f5;
+  background: #2a2c30;
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+[data-cheemo-emo-tidy] .cheemo-emo-prow {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+[data-cheemo-emo-tidy] .cheemo-emo-plabel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 6px;
+  row-gap: 2px;
+  font-weight: 700;
+}
+
+[data-cheemo-emo-tidy] .cheemo-emo-pname {
+  min-width: 0;
+}
+
+/* 원래 값(칸을 열 때의 값): 글자 단추, 자리가 모자라면 rotate-ccw 아이콘(fitPanel 이 .is-icon). */
+[data-cheemo-emo-tidy] .cheemo-emo-prev {
+  display: inline-flex;
+  align-items: center;
   justify-content: center;
+  height: 20px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 5px;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--cheemo-content-brand-base, #00d564);
+  background: color-mix(in srgb, var(--cheemo-content-brand-base, #00d564) 12%, transparent);
+  cursor: pointer;
 }
 
-#lock-emoticon-deletion-btn:hover {
+[data-cheemo-emo-tidy] .cheemo-emo-prev[hidden] {
+  display: none;
+}
+
+[data-cheemo-emo-tidy] .cheemo-emo-prev .cheemo-emo-ico {
+  width: 12px;
+  height: 12px;
+}
+
+[data-cheemo-emo-tidy] .cheemo-emo-prev.is-icon {
+  width: 20px;
+  padding: 0;
+}
+
+[data-cheemo-emo-tidy] .cheemo-emo-prev.is-icon .cheemo-emo-ico {
+  display: block;
+}
+
+[data-cheemo-emo-tidy] .cheemo-emo-prev.is-icon .cheemo-emo-label {
+  display: none;
+}
+
+[data-cheemo-emo-tidy] .cheemo-emo-plabel small,
+[data-cheemo-emo-tidy] .cheemo-emo-phelp {
+  font-weight: 400;
+  font-size: 11px;
+  color: #8a8f98;
+}
+
+[data-cheemo-emo-tidy] .cheemo-emo-pctrl {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+[data-cheemo-emo-tidy] .cheemo-emo-pctrl input[type="range"] {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  accent-color: var(--cheemo-content-brand-base, #00d564);
+}
+
+[data-cheemo-emo-tidy] .cheemo-emo-pctrl b {
+  min-width: 42px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* '치지직 32px'·'치지직 50개': 누르면 치지직 기본값으로. */
+[data-cheemo-emo-tidy] .cheemo-emo-preset {
+  margin-left: auto;
+  white-space: nowrap;
+  border: 0;
+  padding: 0;
+  background: none;
+  font: inherit;
+  font-size: 11px;
+  color: #8a8f98;
+  cursor: pointer;
+}
+
+[data-cheemo-emo-tidy] .cheemo-emo-preset:hover {
+  color: inherit;
+  text-decoration: underline;
+}
+
+[data-cheemo-emo-tidy] .cheemo-emo-phelp[hidden],
+[data-cheemo-emo-tidy] .cheemo-emo-pwarn[hidden] {
+  display: none;
+}
+
+[data-cheemo-emo-tidy] .cheemo-emo-pwarn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+  padding: 8px 10px;
+  border-radius: 7px;
+  line-height: 1.45;
+  color: #b42318;
+  background: rgba(229, 72, 77, 0.1);
+}
+
+.theme_dark [data-cheemo-emo-tidy] .cheemo-emo-pwarn {
+  color: #ff8b8b;
+  background: rgba(229, 72, 77, 0.16);
+}
+
+[data-cheemo-emo-tidy] .cheemo-emo-pwarn > span {
+  flex: 1;
+}
+
+[data-cheemo-emo-tidy] .cheemo-emo-papply {
+  flex: none;
+  height: 24px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 6px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  color: #fff;
+  background: #e5484d;
+  cursor: pointer;
+}
+
+/* 최대 개수를 낮추는 중 '적용'하면 지워질 칸. 편집 모드의 × 는 ::after 라 ::before 로 테를 두른다. */
+[data-cheemo-emo-tidy] #recent_emoticon li[data-cheemo-emo-drop] {
+  position: relative;
+}
+
+[data-cheemo-emo-tidy] #recent_emoticon li[data-cheemo-emo-drop] > * {
+  opacity: 0.28;
+}
+
+[data-cheemo-emo-tidy] #recent_emoticon li[data-cheemo-emo-drop]::before {
+  content: "";
+  position: absolute;
+  inset: 2px;
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 1.5px #e5484d;
+  pointer-events: none;
+}
+
+/* 개수 숫자: 누르면 크기·최대 개수 칸을 연다. */
+[data-cheemo-emo-tidy] .cheemo-emo-count {
+  cursor: pointer;
+  border-radius: 4px;
+}
+
+[data-cheemo-emo-tidy] .cheemo-emo-count:hover,
+[data-cheemo-emo-tidy] .cheemo-emo-count:focus-visible {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  outline: none;
+}
+
+/* 하나씩 지운 알림의 이모티콘 그림 */
+[data-cheemo-emo-tidy] .cheemo-emo-toast-img {
+  width: 22px;
+  height: 22px;
+  margin-right: 6px;
+  vertical-align: middle;
+  object-fit: contain;
+}
+
+/* 알림의 되돌리기: 좁으면(알림 폭 260px 이하) 글자 대신 rotate-ccw 아이콘과 남은 초. 닫기 단추. */
+[data-cheemo-emo-tidy] .cheemo-emo-toast {
+  container-type: inline-size;
+}
+
+[data-cheemo-emo-tidy] .cheemo-emo-undo {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  white-space: nowrap;
+}
+
+[data-cheemo-emo-tidy] .cheemo-emo-undo .cheemo-emo-ico {
+  display: none;
+  width: 15px;
+  height: 15px;
+}
+
+@container (max-width: 260px) {
+  [data-cheemo-emo-tidy] .cheemo-emo-undo .cheemo-emo-ico {
+    display: block;
+  }
+
+  [data-cheemo-emo-tidy] .cheemo-emo-undo .cheemo-emo-label {
+    display: none;
+  }
+}
+
+[data-cheemo-emo-tidy] .cheemo-emo-toast-x {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  margin-right: -4px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: inherit;
+  opacity: 0.55;
+  cursor: pointer;
+}
+
+[data-cheemo-emo-tidy] .cheemo-emo-toast-x:hover {
   opacity: 1;
-  background-color: var(
-    --sem-color-surface-interaction-lighten-hovered,
-    var(--cheemo-surface-interaction-lighten-hovered)
-  );
+  background: rgba(127, 127, 127, 0.18);
 }
 
-#lock-emoticon-deletion-btn svg {
-  width: 18px;
-  height: 18px;
+[data-cheemo-emo-tidy] .cheemo-emo-toast-x svg {
+  width: 14px;
+  height: 14px;
 }
 
-/* 잠금 상태일 때 '전체 삭제' 버튼 숨기기 */
-#recent_emoticon.emoticons-locked #clear-all-emoticons-btn {
+/* ── 팩 순서 ─────────────────────────────────────────────────────────────
+   순서를 바꾼 동안 팩 줄 넘김은 우리가 맡는다(Flicking 은 내부 순번으로 위치를 계산해 CSS order 로
+   바꾼 자리와 어긋난다 — JS 주석). Flicking 이 넣는 인라인 transform 을 우리 값으로 덮는다. */
+.flicking-viewport[data-cheemo-emo-order] > .flicking-camera {
+  transform: translateX(var(--cheemo-emo-x, 0px)) !important;
+  transition: transform 0.3s ease;
+}
+
+.flicking-viewport[data-cheemo-emo-order][data-cheemo-emo-panning] > .flicking-camera {
+  transition: none;
+}
+
+/* 화살표 막힘 표시도 우리 위치로 정한다(치지직: .flicking-arrow-disabled = 흐린 색·누르기 막음). */
+.flicking-viewport[data-cheemo-emo-order] .flicking-arrow-prev,
+.flicking-viewport[data-cheemo-emo-order] .flicking-arrow-next {
+  pointer-events: auto !important;
+  cursor: pointer !important;
+  color: var(--color-content-04) !important;
+}
+
+.flicking-viewport[data-cheemo-emo-order][data-cheemo-emo-at-start] .flicking-arrow-prev,
+.flicking-viewport[data-cheemo-emo-order][data-cheemo-emo-at-end] .flicking-arrow-next {
+  pointer-events: none !important;
+  cursor: default !important;
+  color: var(--color-content-05) !important;
+}
+
+.flicking-viewport[data-cheemo-emo-order]:not([data-cheemo-emo-at-start]) .flicking-arrow-prev:hover [class*="_icon_arrow_"],
+.flicking-viewport[data-cheemo-emo-order]:not([data-cheemo-emo-at-end]) .flicking-arrow-next:hover [class*="_icon_arrow_"] {
+  background-color: var(--sem-color-surface-interaction-lighten-hovered);
+  color: var(--color-content-02);
+  border-radius: 6px;
+}
+
+/* 편집 중: 팩 줄을 여러 줄로 펼쳐 다 보이게 하고 끌어 옮긴다. */
+[data-cheemo-emo-packedit] [data-cheemo-emo-menu] {
+  height: auto !important;
+  padding-bottom: 6px !important;
+}
+
+[data-cheemo-emo-packedit] [data-cheemo-emo-menu] > .flicking-viewport {
+  padding: 0 14px !important;
+}
+
+[data-cheemo-emo-packedit] [data-cheemo-emo-menu] .flicking-camera {
+  flex-wrap: wrap !important;
+  height: auto !important;
+  transform: none !important;
+}
+
+[data-cheemo-emo-packedit] [data-cheemo-emo-menu] .flicking-arrow-prev,
+[data-cheemo-emo-packedit] [data-cheemo-emo-menu] .flicking-arrow-next {
   display: none !important;
 }
 
-/* 잠금 상태일 때 '개별 삭제' 버튼 숨기기 */
-#recent_emoticon.emoticons-locked ul > li:hover .emoji-delete-btn {
-  display: none !important;
+/* 고를 때만 색을 넣는 치지직 흑백 처리를 풀어 팩을 알아보기 쉽게 한다. */
+[data-cheemo-emo-packedit] [data-cheemo-emo-menu] .flicking-camera button {
+  filter: none !important;
+}
+
+[data-cheemo-emo-packedit] [data-cheemo-emo-movable],
+[data-cheemo-emo-packedit] [data-cheemo-emo-movable] button {
+  cursor: grab !important;
+  touch-action: none;
+}
+
+[data-cheemo-emo-pack-dragging],
+[data-cheemo-emo-pack-dragging] * {
+  cursor: grabbing !important;
+}
+
+[data-cheemo-emo-packedit] [data-cheemo-emo-pinned] {
+  position: relative;
+}
+
+[data-cheemo-emo-packedit] [data-cheemo-emo-pinned] > button {
+  box-shadow: inset 0 0 0 2px var(--cheemo-content-brand-base, #00d564);
+}
+
+/* 지금 채널 팩: 핀(lucide-static 1.94.0 pin). 핀 색은 밝은 화면 흰색, 어두운 화면 검은색('완료' 글자와 같게). */
+[data-cheemo-emo-packedit] [data-cheemo-emo-pinned]::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--cheemo-content-brand-base, #00d564);
+  pointer-events: none;
+}
+
+[data-cheemo-emo-packedit] [data-cheemo-emo-pinned]::before {
+  content: "";
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 10px;
+  height: 10px;
+  z-index: 1;
+  background: #fff;
+  pointer-events: none;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 17v5'/%3E%3Cpath d='M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 17v5'/%3E%3Cpath d='M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+.theme_dark [data-cheemo-emo-packedit] [data-cheemo-emo-pinned]::before {
+  background: #0e0f10;
+}
+
+[data-cheemo-emo-pack-src] {
+  opacity: 0.25;
+}
+
+[data-cheemo-emo-tidy] .cheemo-emo-pack-ghost {
+  position: absolute;
+  z-index: 10001;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+  pointer-events: none;
+  background: var(--color-bg-05, #33363c);
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.35);
+  transform: rotate(-6deg) scale(1.08);
+}
+
+[data-cheemo-emo-tidy] .cheemo-emo-pack-ghost img {
+  width: 28px;
+  height: 28px;
+}
+
+[data-cheemo-emo-tidy] .cheemo-emo-pack-slot {
+  position: absolute;
+  z-index: 10000;
+  width: 3px;
+  border-radius: 2px;
+  pointer-events: none;
+  background: var(--cheemo-content-brand-base, #00d564);
+}
+
+[data-cheemo-emo-tidy] .cheemo-emo-pack-slot[hidden] {
+  display: none;
+}
+
+[data-cheemo-emo-tidy] .cheemo-emo-packhint {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 18px 0;
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: var(--color-content-05, #7d8494);
+}
+
+[data-cheemo-emo-tidy] .cheemo-emo-packreset {
+  flex: none;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 700;
+  color: var(--cheemo-content-brand-base, #00d564);
+  cursor: pointer;
+}
+
+[data-cheemo-emo-tidy] .cheemo-emo-packreset[hidden] {
+  display: none;
+}
+
+/* 이모티콘 단추 '(E)' 말풍선(body 에 붙인다). 창 안 툴팁과 같은 색(치지직 말풍선 변수). */
+.cheemo-emo-keytip {
+  position: absolute;
+  z-index: 2147483000;
+  padding: 5px 8px;
+  border-radius: 6px;
+  font: 500 12px/1.4 -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif;
+  white-space: nowrap;
+  pointer-events: none;
+  background-color: var(--sem-color-surface-neutral-base, var(--cheemo-surface-neutral-base));
+  color: var(--sem-color-content-neutral-cool-stronger, var(--cheemo-content-neutral-cool-stronger));
+  border: 1px solid rgba(0, 0, 0, 0.1);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+}
+
+.cheemo-emo-keytip[data-dark] {
+  border-color: rgba(255, 255, 255, 0.08);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+}
+
+.cheemo-emo-keytip[hidden] {
+  display: none;
 }
